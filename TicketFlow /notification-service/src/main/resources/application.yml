@@ -1,0 +1,56 @@
+server:
+  port: ${SERVER_PORT:8084}
+  error:
+    include-message: always
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ticketflow_notification}
+    username: ${DB_USER:ticketflow}
+    password: ${DB_PASSWORD:ticketflow}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:15}
+      connection-timeout: 3000
+  task:
+    scheduling:
+      pool:
+        size: 2
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    consumer:
+      group-id: notification-service-v1
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+      concurrency: ${KAFKA_CONCURRENCY:2}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 7000
+        request.timeout.ms: 5000
+        max.block.ms: 3000
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  metrics:
+    tags:
+      application: ${spring.application.name}
+logging:
+  structured:
+    format:
+      console: logstash
+      file: logstash
